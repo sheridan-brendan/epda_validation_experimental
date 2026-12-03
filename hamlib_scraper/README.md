@@ -36,6 +36,14 @@ The pooled vibrational directory includes 501 energy Hamiltonians and 1,188 dipo
 
 ## Condensed-matter findings
 
+Generate the slide-ready linear fit for periodic 1D Fermi–Hubbard at U/t = 4 in Jordan–Wigner encoding:
+
+```bash
+python plot_fermi_hubbard_linear.py --output-dir ./figures
+```
+
+The script reads the checked-in metadata and writes a PNG and a vector PDF.
+
 The metadata snapshot contains 51,492 encoded rows. Coupling and encoding variants can share identical counts. For example, all 4,896 matched Fermi–Hubbard triplets agree across BK, JW, and parity. No pooled family passes the super-polynomial screen. The linear fits on controlled series have median tail log RMSE between 0.003 and 0.006, with larger prediction errors in some open-boundary 3D series.
 
 | Model | Encoded rows | Max observed M/n | Structural cap | Violations |

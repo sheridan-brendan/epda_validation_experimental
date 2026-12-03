@@ -32,7 +32,7 @@ def default_metadata():
     return legacy if not current.is_file() and legacy.is_file() else current
 
 
-def read_medians(metadata):
+def read_medians(metadata, *, dataset_matches=None):
     terms_by_size = defaultdict(list)
     seen = {}
     with metadata.open(encoding="utf-8-sig", newline="") as stream:
@@ -40,6 +40,8 @@ def read_medians(metadata):
         if not {"nqubits", "terms"}.issubset(rows.fieldnames or []):
             raise ValueError(f"{metadata} must contain nqubits and terms columns.")
         for row in rows:
+            if dataset_matches is not None and not dataset_matches(row.get("Dataset") or ""):
+                continue
             n, m = int(row["nqubits"]), int(row["terms"])
             if n <= 0 or m < 0:
                 raise ValueError(f"Invalid qubit or term count on line {rows.line_num}.")
@@ -61,15 +63,23 @@ def read_medians(metadata):
 
 def plot(metadata, output_dir):
     qubits, medians = read_medians(metadata)
+    save_scaling_plot(
+        qubits, medians, output_dir / "electronic-standard-quartic",
+        exponent=4, fit_name="Quartic fit", subtitle=SUBTITLE,
+        qubit_ticks=QUBIT_TICKS, term_ticks=TERM_TICKS,
+    )
 
-    # Fit log(M) = log(a) + 4 log(n), weighting every qubit size equally.
-    coefficient = np.exp(np.mean(np.log(medians) - 4 * np.log(qubits)))
+
+def save_scaling_plot(qubits, medians, output, *, exponent, fit_name, subtitle, qubit_ticks, term_ticks):
+    # Fit log(M) = log(a) + exponent * log(n), weighting every qubit size equally.
+    coefficient = np.exp(np.mean(np.log(medians) - exponent * np.log(qubits)))
     grid = np.geomspace(qubits[0], qubits[-1], 250)
-    fitted = coefficient * grid**4
+    fitted = coefficient * grid**exponent
+    power = "n" if exponent == 1 else f"n^{{{exponent}}}"
 
     fig, ax = plt.subplots(figsize=FIGURE_SIZE, facecolor="white")
     fig.subplots_adjust(left=0.14, right=0.94, top=0.85, bottom=0.15)
-    fig.text(0.14, 0.92, SUBTITLE, fontsize=16, color="#40566a", va="top")
+    fig.text(0.14, 0.92, subtitle, fontsize=16, color="#40566a", va="top")
     ax.set(
         xscale="log", yscale="log",
         xlim=(qubits[0] / 1.13, qubits[-1] * 1.13),
@@ -81,12 +91,12 @@ def plot(metadata, output_dir):
     )
     (fit,) = ax.plot(
         grid, fitted, color=FIT_COLOR, lw=3, zorder=2,
-        label=rf"Quartic fit  $M = {coefficient:.3g}n^4$",
+        label=rf"{fit_name}  $M = {coefficient:.3g}{power}$",
     )
 
-    ax.xaxis.set_major_locator(FixedLocator(QUBIT_TICKS))
-    ax.yaxis.set_major_locator(FixedLocator(TERM_TICKS))
-    ax.xaxis.set_major_formatter(FuncFormatter(lambda value, _: f"{value:g}"))
+    ax.xaxis.set_major_locator(FixedLocator(qubit_ticks))
+    ax.yaxis.set_major_locator(FixedLocator(term_ticks))
+    ax.xaxis.set_major_formatter(FuncFormatter(lambda value, _: f"{value:,.0f}"))
     ax.yaxis.set_major_formatter(FuncFormatter(lambda value, _: f"{value:,.0f}"))
     ax.xaxis.set_minor_locator(NullLocator())
     ax.yaxis.set_minor_locator(NullLocator())
@@ -99,9 +109,9 @@ def plot(metadata, output_dir):
     ax.set_ylabel("Pauli terms, $M$", fontsize=16, color=TEXT_COLOR, labelpad=13)
     ax.legend(handles=[observed, fit], loc="upper left", frameon=False, fontsize=14)
 
-    output_dir.mkdir(parents=True, exist_ok=True)
-    fig.savefig(output_dir / "electronic-standard-quartic.png", dpi=PNG_DPI)
-    fig.savefig(output_dir / "electronic-standard-quartic.pdf")
+    output.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(output.with_suffix(".png"), dpi=PNG_DPI)
+    fig.savefig(output.with_suffix(".pdf"))
     plt.close(fig)
 
 
