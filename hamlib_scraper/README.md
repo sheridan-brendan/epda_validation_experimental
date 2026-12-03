@@ -20,6 +20,14 @@ Use `--dataset chemistry` or `--dataset condensedmatter` for a single collection
 
 ## Chemistry findings
 
+Generate the slide-ready quartic plot from the checked-in standard electronic metadata:
+
+```bash
+python plot_standard_quartic.py --output-dir ./figures
+```
+
+The script writes a PNG and a vector PDF using the dependencies above. Edit the presentation settings near the top of the script to customize the plot.
+
 The cached snapshot reproduces 33 directories and 3,678 encoded records. Three directories met the original six-size screen, and zero passed. All 90 standard and 55 transition-metal encoding triplets match exactly in qubit and term counts. Retaining only Jordan–Wigner leaves both median curves unchanged.
 
 On the three largest sizes held out together, the standard family had a log RMSE of 0.289 for the fixed quartic fit and 0.314 for the finite-size-corrected power law. The transition-metal data favored the free power law (0.113) over the fixed quartic fit (0.590). These are retrospective predictions on the observed size range. The two electronic families have a structural O(n⁴) support bound for fully encoded one- and two-body Hamiltonians. The standard family's fitted limiting exponent of 4.48 is a finite-range description. At fixed geometry, spacing label R1.0, and STO-6G basis, the linear hydrogen series provides 17 sizes from 4 to 120 qubits and tracks a fixed quartic fit closely (tail log RMSE 0.001).
